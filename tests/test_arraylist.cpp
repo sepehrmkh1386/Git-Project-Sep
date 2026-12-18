@@ -2,7 +2,7 @@
 #include "datastructures/MyArrayList.h"
 using namespace std;
 
-struct Item {  // custom type with a default constructor
+struct Item {
     int key = 0;
     int order = 0;
 };
@@ -13,7 +13,7 @@ void testEmpty() {
     CHECK(list.isEmpty());
     CHECK_THROWS(list.get(0), IndexOutOfBoundsException);
     CHECK_THROWS(list.removeAt(0), IndexOutOfBoundsException);
-    list.sort();  // sorting an empty list must not crash
+    list.sort();
     CHECK(list.size() == 0);
 }
 
@@ -33,14 +33,14 @@ void testInsertRemoveSet() {
     MyArrayList<int> list;
     list.add(1);
     list.add(3);
-    list.insertAt(1, 2);    // 1 2 3
-    list.insertAt(0, 0);    // 0 1 2 3
-    list.insertAt(4, 4);    // 0 1 2 3 4
+    list.insertAt(1, 2);
+    list.insertAt(0, 0);
+    list.insertAt(4, 4);
     CHECK(list.size() == 5);
     CHECK(list[0] == 0 && list[2] == 2 && list[4] == 4);
-    CHECK(list.removeAt(0) == 0);   // 1 2 3 4
-    CHECK(list.removeAt(3) == 4);   // 1 2 3
-    CHECK(list.removeAt(1) == 2);   // 1 3
+    CHECK(list.removeAt(0) == 0);
+    CHECK(list.removeAt(3) == 4);
+    CHECK(list.removeAt(1) == 2);
     CHECK(list.size() == 2 && list[1] == 3);
     list.set(1, 9);
     CHECK(list[1] == 9);
@@ -61,15 +61,15 @@ void testSearch() {
 void testCopyAndMove() {
     MyArrayList<int> a;
     for (int i = 0; i < 10; i++) a.add(i);
-    MyArrayList<int> b(a);  // copy constructor
+    MyArrayList<int> b(a);
     b.set(0, 99);
-    CHECK(a[0] == 0 && b[0] == 99);  // deep copy
+    CHECK(a[0] == 0 && b[0] == 99);
     MyArrayList<int> c;
-    c = a;                           // copy assignment
+    c = a;
     CHECK(c.size() == 10 && c[9] == 9);
-    c = c;                           // self assignment
+    c = c;
     CHECK(c.size() == 10);
-    MyArrayList<int> d(static_cast<MyArrayList<int>&&>(a));  // move
+    MyArrayList<int> d(static_cast<MyArrayList<int>&&>(a));
     CHECK(d.size() == 10 && a.size() == 0);
     MyArrayList<int> e;
     e = static_cast<MyArrayList<int>&&>(d);
@@ -87,10 +87,9 @@ void testSort() {
     }
     CHECK(sorted);
 
-    list.sort([](const int& x, const int& y) { return x > y; });  // descending
+    list.sort([](const int& x, const int& y) { return x > y; });
     CHECK(list[0] == 9 && list[9] == 0);
 
-    // Stability: equal keys keep their original order
     MyArrayList<Item> items;
     for (int i = 0; i < 20; i++) {
         Item it;
@@ -107,7 +106,6 @@ void testSort() {
     }
     CHECK(stable);
 
-    // Larger pseudo-random input
     MyArrayList<int> big;
     unsigned int seed = 12345;
     for (int i = 0; i < 5000; i++) {

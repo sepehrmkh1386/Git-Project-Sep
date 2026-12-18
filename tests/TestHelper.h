@@ -3,7 +3,6 @@
 #include <string>
 using namespace std;
 
-// Tiny test helper (no external framework). Counts failures; main returns them.
 static int g_failures = 0;
 static int g_checks = 0;
 
