@@ -39,6 +39,14 @@ public:
         return segments.get(0) != ".mygit";
     }
 
+    static string absolutePath(const string& path) {
+    try {
+        return toString(filesystem::absolute(toPath(path)).lexically_normal());
+    } catch (const filesystem::filesystem_error& e) {
+        throw StorageException(string("Storage error: ") + e.what());
+        }
+    }
+
     static bool exists(const string& path) {
         try {
             return filesystem::exists(toPath(path));

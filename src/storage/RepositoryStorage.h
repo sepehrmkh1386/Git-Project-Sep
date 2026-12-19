@@ -302,6 +302,15 @@ private:
         return FileManager::join(commitDir(commitId), "files/" + path);
     }
 
+    string repositoryLocation() const override { return FileManager::absolutePath(metaDir()); }
+
+    void removeStagedFile(const string& path) override {
+    requireInitialized();
+    checkRelativePath(path);
+    string file = metaPath("staging/files/" + path);
+    if (FileManager::isFile(file)) FileManager::removeFile(file);
+    }
+
     string branchPath(const string& name) const { return metaPath("refs/heads/" + name); }
 
     string workingPath(const string& relative) const {

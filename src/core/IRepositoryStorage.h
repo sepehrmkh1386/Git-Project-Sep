@@ -52,4 +52,7 @@ public:
     virtual void deleteWorkingFile(const string& path) = 0;
     virtual MyArrayList<string> listWorkingFiles() const = 0;
     virtual void removeEmptyWorkingDirectories() = 0;
+
+    virtual string repositoryLocation() const = 0;
+    virtual void removeStagedFile(const string& path) = 0;
 };
