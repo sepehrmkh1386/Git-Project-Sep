@@ -1,7 +1,11 @@
 #pragma once
 #include <string>
 #include "core/IRepositoryStorage.h"
+#include "service/BranchService.h"
+#include "service/CommitService.h"
+#include "service/HistoryService.h"
 #include "service/InitService.h"
+#include "service/RepositoryContext.h"
 #include "service/StagingService.h"
 #include "service/StatusService.h"
 using namespace std;
@@ -9,11 +13,24 @@ using namespace std;
 class RepositoryFacade {
 public:
     explicit RepositoryFacade(IRepositoryStorage& storage)
-        : storage_(storage), initService_(storage), stagingService_(storage), statusService_(storage) {}
+        : storage_(storage),
+          context_(storage),
+          initService_(storage),
+          stagingService_(storage),
+          statusService_(storage),
+          commitService_(storage, context_),
+          historyService_(storage, context_),
+          branchService_(storage, context_) {
+        if (storage_.isInitialized()) context_.load();
+    }
 
     bool isInitialized() const { return storage_.isInitialized(); }
 
-    string init() { return initService_.init(); }
+    string init() {
+        string result = initService_.init();
+        context_.load();
+        return result;
+    }
     string registerUser(const string& name, const string& email) {
         return initService_.registerUser(name, email);
     }
@@ -26,9 +43,22 @@ public:
 
     StatusReport status() const { return statusService_.compute(); }
 
+    string commit(const string& message) { return commitService_.commit(message); }
+    string log() const { return historyService_.log(); }
+    string show(const string& id) const { return historyService_.show(id); }
+    string search(const string& keyword) const { return historyService_.search(keyword); }
+
+    string listBranches() const { return branchService_.list(); }
+    string createBranch(const string& name) { return branchService_.create(name); }
+    string checkout(const string& target) { return branchService_.checkout(target); }
+
 private:
     IRepositoryStorage& storage_;
+    RepositoryContext context_;
     InitService initService_;
     StagingService stagingService_;
     StatusService statusService_;
+    CommitService commitService_;
+    HistoryService historyService_;
+    BranchService branchService_;
 };

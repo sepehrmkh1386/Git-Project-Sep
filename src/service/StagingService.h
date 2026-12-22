@@ -53,7 +53,11 @@ public:
             throw PathNotFoundException("File is not tracked: " + userPath);
         }
 
-        if (storage_.workingFileExists(path)) storage_.deleteWorkingFile(path);
+        if (storage_.workingFileExists(path))
+        {
+            storage_.deleteWorkingFile(path);
+            storage_.removeEmptyWorkingDirectories();
+        }
         if (inHead) {
             index.put(path, StagedEntry(ChangeType::DELETED, head.get(path).hash));
         } else {

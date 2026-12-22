@@ -19,6 +19,12 @@ public:
         handlers_.put("ls-files", &CommandDispatcher::handleListFiles);
         handlers_.put("status", &CommandDispatcher::handleStatus);
         handlers_.put("restore", &CommandDispatcher::handleRestore);
+        handlers_.put("commit", &CommandDispatcher::handleCommit);
+handlers_.put("log", &CommandDispatcher::handleLog);
+handlers_.put("show", &CommandDispatcher::handleShow);
+handlers_.put("search", &CommandDispatcher::handleSearch);
+handlers_.put("branch", &CommandDispatcher::handleBranch);
+handlers_.put("checkout", &CommandDispatcher::handleCheckout);
     }
 
     string execute(const string& line) { return execute(CommandParser::tokenize(line)); }
@@ -97,5 +103,38 @@ private:
         if (args.size() == 2 && args.get(0) == "--staged") return facade_.unstage(args.get(1));
         if (args.size() == 1 && args.get(0) != "--staged") return facade_.restore(args.get(0));
         throw InvalidSyntaxException("Usage: " + usage);
+    }
+
+        string handleCommit(const MyArrayList<string>& args) {
+        if (args.size() != 2 || args.get(0) != "-m") {
+            throw InvalidSyntaxException("Usage: git commit -m \"<message>\"");
+        }
+        return facade_.commit(args.get(1));
+    }
+
+    string handleLog(const MyArrayList<string>& args) {
+        requireArgs(args, 0, "git log");
+        return facade_.log();
+    }
+
+    string handleShow(const MyArrayList<string>& args) {
+        requireArgs(args, 1, "git show <commit_id>");
+        return facade_.show(args.get(0));
+    }
+
+    string handleSearch(const MyArrayList<string>& args) {
+        requireArgs(args, 1, "git search \"<keyword>\"");
+        return facade_.search(args.get(0));
+    }
+
+    string handleBranch(const MyArrayList<string>& args) {
+        if (args.isEmpty()) return facade_.listBranches();
+        requireArgs(args, 1, "git branch [<branch_name>]");
+        return facade_.createBranch(args.get(0));
+    }
+
+    string handleCheckout(const MyArrayList<string>& args) {
+        requireArgs(args, 1, "git checkout <branch_name | commit_id>");
+        return facade_.checkout(args.get(0));
     }
 };
