@@ -1,17 +1,25 @@
+
 #pragma once
+
 #include <string>
+
+#include "common/VcsException.h"
 #include "datastructures/MyHashMap.h"
 #include "service/RepositoryFacade.h"
 #include "view/CommandParser.h"
 #include "view/ConsoleView.h"
+
 using namespace std;
 
 class CommandDispatcher {
 private:
-    typedef string (CommandDispatcher::*Handler)(const MyArrayList<string>& args);
+    typedef string (CommandDispatcher::*Handler)(
+        const MyArrayList<string>& args);
 
 public:
-    explicit CommandDispatcher(RepositoryFacade& facade) : facade_(facade) {
+    explicit CommandDispatcher(RepositoryFacade& facade)
+        : facade_(facade) {
+
         handlers_.put("init", &CommandDispatcher::handleInit);
         handlers_.put("register", &CommandDispatcher::handleRegister);
         handlers_.put("add", &CommandDispatcher::handleAdd);
@@ -20,33 +28,55 @@ public:
         handlers_.put("status", &CommandDispatcher::handleStatus);
         handlers_.put("restore", &CommandDispatcher::handleRestore);
         handlers_.put("commit", &CommandDispatcher::handleCommit);
-handlers_.put("log", &CommandDispatcher::handleLog);
-handlers_.put("show", &CommandDispatcher::handleShow);
-handlers_.put("search", &CommandDispatcher::handleSearch);
-handlers_.put("branch", &CommandDispatcher::handleBranch);
-handlers_.put("checkout", &CommandDispatcher::handleCheckout);
+        handlers_.put("log", &CommandDispatcher::handleLog);
+        handlers_.put("show", &CommandDispatcher::handleShow);
+        handlers_.put("search", &CommandDispatcher::handleSearch);
+        handlers_.put("branch", &CommandDispatcher::handleBranch);
+        handlers_.put("checkout", &CommandDispatcher::handleCheckout);
+        handlers_.put("revert", &CommandDispatcher::handleRevert);
     }
 
-    string execute(const string& line) { return execute(CommandParser::tokenize(line)); }
+    string execute(const string& line) {
+        return execute(CommandParser::tokenize(line));
+    }
 
     string execute(const MyArrayList<string>& tokens) {
-        if (tokens.isEmpty()) return "";
-        if (tokens.get(0) != "git") {
-            throw InvalidSyntaxException("Unknown command: " + tokens.get(0) + ". Type 'help' for the list of commands");
+        if (tokens.isEmpty()) {
+            return "";
         }
-        if (tokens.size() < 2) throw InvalidSyntaxException("Usage: git <command>. Type 'help' for the list of commands");
+
+        if (tokens.get(0) != "git") {
+            throw InvalidSyntaxException(
+                "Unknown command: " + tokens.get(0) +
+                ". Type 'help' for the list of commands");
+        }
+
+        if (tokens.size() < 2) {
+            throw InvalidSyntaxException(
+                "Usage: git <command>. Type 'help' for the list of commands");
+        }
 
         const string& name = tokens.get(1);
         Handler* handler = handlers_.find(name);
+
         if (handler == nullptr) {
-            throw InvalidSyntaxException("Unknown command: git " + name + ". Type 'help' for the list of commands");
+            throw InvalidSyntaxException(
+                "Unknown command: git " + name +
+                ". Type 'help' for the list of commands");
         }
-        if (name != "init" && name != "clone" && !facade_.isInitialized()) {
-            throw NotInitializedException("Repository is not initialized. Run 'git init' first");
+
+        if (name != "init" && name != "clone" &&
+            !facade_.isInitialized()) {
+            throw NotInitializedException(
+                "Repository is not initialized. Run 'git init' first");
         }
 
         MyArrayList<string> args;
-        for (int i = 2; i < tokens.size(); i++) args.add(tokens.get(i));
+
+        for (int i = 2; i < tokens.size(); i++) {
+            args.add(tokens.get(i));
+        }
+
         return (this->*(*handler))(args);
     }
 
@@ -54,16 +84,27 @@ private:
     RepositoryFacade& facade_;
     MyHashMap<string, Handler> handlers_;
 
-    static void requireArgs(const MyArrayList<string>& args, int count, const string& usage) {
-        if (args.size() != count) throw InvalidSyntaxException("Usage: " + usage);
+    static void requireArgs(
+        const MyArrayList<string>& args,
+        int count,
+        const string& usage) {
+
+        if (args.size() != count) {
+            throw InvalidSyntaxException("Usage: " + usage);
+        }
     }
 
     static string joinLines(const MyArrayList<string>& lines) {
         string out;
+
         for (int i = 0; i < lines.size(); i++) {
-            if (i > 0) out += "\n";
+            if (i > 0) {
+                out += "\n";
+            }
+
             out += lines.get(i);
         }
+
         return out;
     }
 
@@ -99,16 +140,26 @@ private:
     }
 
     string handleRestore(const MyArrayList<string>& args) {
-        const string usage = "git restore [--staged] <file_path>";
-        if (args.size() == 2 && args.get(0) == "--staged") return facade_.unstage(args.get(1));
-        if (args.size() == 1 && args.get(0) != "--staged") return facade_.restore(args.get(0));
+        const string usage =
+            "git restore [--staged] <file_path>";
+
+        if (args.size() == 2 && args.get(0) == "--staged") {
+            return facade_.unstage(args.get(1));
+        }
+
+        if (args.size() == 1 && args.get(0) != "--staged") {
+            return facade_.restore(args.get(0));
+        }
+
         throw InvalidSyntaxException("Usage: " + usage);
     }
 
-        string handleCommit(const MyArrayList<string>& args) {
+    string handleCommit(const MyArrayList<string>& args) {
         if (args.size() != 2 || args.get(0) != "-m") {
-            throw InvalidSyntaxException("Usage: git commit -m \"<message>\"");
+            throw InvalidSyntaxException(
+                "Usage: git commit -m \"<message>\"");
         }
+
         return facade_.commit(args.get(1));
     }
 
@@ -123,18 +174,28 @@ private:
     }
 
     string handleSearch(const MyArrayList<string>& args) {
-        requireArgs(args, 1, "git search \"<keyword>\"");
+        requireArgs(args, 1, "git search <keyword>");
         return facade_.search(args.get(0));
     }
 
     string handleBranch(const MyArrayList<string>& args) {
-        if (args.isEmpty()) return facade_.listBranches();
+        if (args.isEmpty()) {
+            return facade_.listBranches();
+        }
+
         requireArgs(args, 1, "git branch [<branch_name>]");
         return facade_.createBranch(args.get(0));
     }
 
     string handleCheckout(const MyArrayList<string>& args) {
-        requireArgs(args, 1, "git checkout <branch_name | commit_id>");
+        requireArgs(
+            args, 1, "git checkout <branch_name | commit_id>");
+
         return facade_.checkout(args.get(0));
+    }
+
+    string handleRevert(const MyArrayList<string>& args) {
+        requireArgs(args, 1, "git revert <commit_id>");
+        return facade_.revert(args.get(0));
     }
 };
