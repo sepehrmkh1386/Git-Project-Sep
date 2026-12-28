@@ -1,8 +1,6 @@
-
 #pragma once
 
 #include <string>
-
 #include "common/VcsException.h"
 #include "datastructures/MyHashMap.h"
 #include "service/RepositoryFacade.h"
@@ -19,7 +17,6 @@ private:
 public:
     explicit CommandDispatcher(RepositoryFacade& facade)
         : facade_(facade) {
-
         handlers_.put("init", &CommandDispatcher::handleInit);
         handlers_.put("register", &CommandDispatcher::handleRegister);
         handlers_.put("add", &CommandDispatcher::handleAdd);
@@ -34,6 +31,7 @@ public:
         handlers_.put("branch", &CommandDispatcher::handleBranch);
         handlers_.put("checkout", &CommandDispatcher::handleCheckout);
         handlers_.put("revert", &CommandDispatcher::handleRevert);
+        handlers_.put("merge", &CommandDispatcher::handleMerge);
     }
 
     string execute(const string& line) {
@@ -72,7 +70,6 @@ public:
         }
 
         MyArrayList<string> args;
-
         for (int i = 2; i < tokens.size(); i++) {
             args.add(tokens.get(i));
         }
@@ -88,7 +85,6 @@ private:
         const MyArrayList<string>& args,
         int count,
         const string& usage) {
-
         if (args.size() != count) {
             throw InvalidSyntaxException("Usage: " + usage);
         }
@@ -96,15 +92,12 @@ private:
 
     static string joinLines(const MyArrayList<string>& lines) {
         string out;
-
         for (int i = 0; i < lines.size(); i++) {
             if (i > 0) {
                 out += "\n";
             }
-
             out += lines.get(i);
         }
-
         return out;
     }
 
@@ -140,18 +133,16 @@ private:
     }
 
     string handleRestore(const MyArrayList<string>& args) {
-        const string usage =
-            "git restore [--staged] <file_path>";
-
         if (args.size() == 2 && args.get(0) == "--staged") {
             return facade_.unstage(args.get(1));
         }
 
-        if (args.size() == 1 && args.get(0) != "--staged") {
+        if (args.size() == 1) {
             return facade_.restore(args.get(0));
         }
 
-        throw InvalidSyntaxException("Usage: " + usage);
+        throw InvalidSyntaxException(
+            "Usage: git restore [--staged] <file_path>");
     }
 
     string handleCommit(const MyArrayList<string>& args) {
@@ -159,7 +150,6 @@ private:
             throw InvalidSyntaxException(
                 "Usage: git commit -m \"<message>\"");
         }
-
         return facade_.commit(args.get(1));
     }
 
@@ -182,20 +172,22 @@ private:
         if (args.isEmpty()) {
             return facade_.listBranches();
         }
-
         requireArgs(args, 1, "git branch [<branch_name>]");
         return facade_.createBranch(args.get(0));
     }
 
     string handleCheckout(const MyArrayList<string>& args) {
-        requireArgs(
-            args, 1, "git checkout <branch_name | commit_id>");
-
+        requireArgs(args, 1, "git checkout <branch_name | commit_id>");
         return facade_.checkout(args.get(0));
     }
 
     string handleRevert(const MyArrayList<string>& args) {
         requireArgs(args, 1, "git revert <commit_id>");
         return facade_.revert(args.get(0));
+    }
+
+    string handleMerge(const MyArrayList<string>& args) {
+        requireArgs(args, 1, "git merge <branch_name>");
+        return facade_.merge(args.get(0));
     }
 };

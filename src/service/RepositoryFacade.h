@@ -1,13 +1,12 @@
-
 #pragma once
 
 #include <string>
-
 #include "core/IRepositoryStorage.h"
 #include "service/BranchService.h"
 #include "service/CommitService.h"
 #include "service/HistoryService.h"
 #include "service/InitService.h"
+#include "service/MergeService.h"
 #include "service/RepositoryContext.h"
 #include "service/RevertService.h"
 #include "service/StagingService.h"
@@ -26,7 +25,8 @@ public:
           commitService_(storage, context_),
           historyService_(storage, context_),
           branchService_(storage, context_),
-          revertService_(storage, context_, commitService_) {
+          revertService_(storage, context_, commitService_),
+          mergeService_(storage, context_) {
         if (storage_.isInitialized()) {
             context_.load();
         }
@@ -42,8 +42,7 @@ public:
         return result;
     }
 
-    string registerUser(const string& name,
-                        const string& email) {
+    string registerUser(const string& name, const string& email) {
         return initService_.registerUser(name, email);
     }
 
@@ -103,9 +102,12 @@ public:
         return revertService_.revert(commitId);
     }
 
+    string merge(const string& branchName) {
+        return mergeService_.merge(branchName);
+    }
+
 private:
     IRepositoryStorage& storage_;
-
     RepositoryContext context_;
 
     InitService initService_;
@@ -115,4 +117,5 @@ private:
     HistoryService historyService_;
     BranchService branchService_;
     RevertService revertService_;
+    MergeService mergeService_;
 };
