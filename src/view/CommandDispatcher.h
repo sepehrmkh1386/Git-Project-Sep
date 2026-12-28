@@ -1,6 +1,8 @@
+
 #pragma once
 
 #include <string>
+
 #include "common/VcsException.h"
 #include "datastructures/MyHashMap.h"
 #include "service/RepositoryFacade.h"
@@ -32,6 +34,11 @@ public:
         handlers_.put("checkout", &CommandDispatcher::handleCheckout);
         handlers_.put("revert", &CommandDispatcher::handleRevert);
         handlers_.put("merge", &CommandDispatcher::handleMerge);
+
+        handlers_.put("remote", &CommandDispatcher::handleRemote);
+        handlers_.put("clone", &CommandDispatcher::handleClone);
+        handlers_.put("push", &CommandDispatcher::handlePush);
+        handlers_.put("pull", &CommandDispatcher::handlePull);
     }
 
     string execute(const string& line) {
@@ -63,6 +70,7 @@ public:
                 ". Type 'help' for the list of commands");
         }
 
+        // init and clone can be executed outside an initialized repository.
         if (name != "init" && name != "clone" &&
             !facade_.isInitialized()) {
             throw NotInitializedException(
@@ -92,12 +100,15 @@ private:
 
     static string joinLines(const MyArrayList<string>& lines) {
         string out;
+
         for (int i = 0; i < lines.size(); i++) {
             if (i > 0) {
                 out += "\n";
             }
+
             out += lines.get(i);
         }
+
         return out;
     }
 
@@ -150,6 +161,7 @@ private:
             throw InvalidSyntaxException(
                 "Usage: git commit -m \"<message>\"");
         }
+
         return facade_.commit(args.get(1));
     }
 
@@ -172,6 +184,7 @@ private:
         if (args.isEmpty()) {
             return facade_.listBranches();
         }
+
         requireArgs(args, 1, "git branch [<branch_name>]");
         return facade_.createBranch(args.get(0));
     }
@@ -189,5 +202,29 @@ private:
     string handleMerge(const MyArrayList<string>& args) {
         requireArgs(args, 1, "git merge <branch_name>");
         return facade_.merge(args.get(0));
+    }
+
+    string handleRemote(const MyArrayList<string>& args) {
+        if (args.isEmpty()) {
+            return facade_.showRemote();
+        }
+
+        requireArgs(args, 1, "git remote [<path>]");
+        return facade_.setRemote(args.get(0));
+    }
+
+    string handleClone(const MyArrayList<string>& args) {
+        requireArgs(args, 2, "git clone <source> <destination>");
+        return facade_.clone(args.get(0), args.get(1));
+    }
+
+    string handlePush(const MyArrayList<string>& args) {
+        requireArgs(args, 0, "git push");
+        return facade_.push();
+    }
+
+    string handlePull(const MyArrayList<string>& args) {
+        requireArgs(args, 0, "git pull");
+        return facade_.pull();
     }
 };
