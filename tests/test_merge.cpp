@@ -1,4 +1,3 @@
-
 #include "TestHelper.h"
 #include "service/RepositoryFacade.h"
 #include "storage/RepositoryStorage.h"
@@ -129,9 +128,54 @@ void testMergeConflictingFile() {
     cleanupRepository(root, storage, repo);
 }
 
+void testMergeCommitParentPersistence() {
+    const string root = "tmp_merge_parent_persistence";
+
+    RepositoryStorage* storage = nullptr;
+    RepositoryFacade* repo = nullptr;
+
+    prepareRepository(root, storage, repo);
+
+    AVLTree<string, TrackedFile> files;
+
+    const string mergeId =
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    const string firstParent =
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+    const string secondParent =
+        "cccccccccccccccccccccccccccccccccccccccc";
+
+    Commit mergeCommit(
+        mergeId,
+        firstParent,
+        secondParent,
+        "Test User",
+        "test@example.com",
+        123456789,
+        "Merge commit",
+        files
+    );
+
+    storage->writeCommitMetadata(mergeCommit);
+
+    CHECK(storage->commitExists(mergeId));
+
+    Commit loaded = storage->readCommit(mergeId);
+
+    CHECK(loaded.hash() == mergeId);
+    CHECK(loaded.parentHash() == firstParent);
+    CHECK(loaded.secondParentHash() == secondParent);
+    CHECK(loaded.isMergeCommit());
+
+    cleanupRepository(root, storage, repo);
+}
+
 int main() {
     testMergeDifferentFiles();
     testMergeConflictingFile();
+    testMergeCommitParentPersistence();
 
     return TEST_SUMMARY();
 }
