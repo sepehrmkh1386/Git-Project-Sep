@@ -281,29 +281,57 @@ private:
         }
     }
 
+   
     static bool isAncestor(
         IRepositoryStorage& storage,
         const string& ancestor,
         const string& descendant) {
 
-        if (ancestor.empty()) return true;
-        if (descendant.empty()) return false;
+        if (ancestor.empty()) {
+            return true;
+        }
 
-        string current = descendant;
+        if (descendant.empty()) {
+            return false;
+        }
 
-        while (!current.empty()) {
-            if (current == ancestor) return true;
+        MyArrayList<string> pending;
+        MyArrayList<string> visited;
+        pending.add(descendant);
 
-            if (!storage.commitExists(current)) {
-                return false;
+        for (int cursor = 0; cursor < pending.size(); cursor++) {
+            const string current = pending.get(cursor);
+
+            if (visited.contains(current)) {
+                continue;
             }
 
-            Commit commit = storage.readCommit(current);
-            current = commit.parentHash();
+            if (current == ancestor) {
+                return true;
+            }
+
+            visited.add(current);
+
+            if (!storage.commitExists(current)) {
+                continue;
+            }
+
+            const Commit commit = storage.readCommit(current);
+
+            if (!commit.parentHash().empty() &&
+                !visited.contains(commit.parentHash())) {
+                pending.add(commit.parentHash());
+            }
+
+            if (!commit.secondParentHash().empty() &&
+                !visited.contains(commit.secondParentHash())) {
+                pending.add(commit.secondParentHash());
+            }
         }
 
         return false;
     }
+
 
     static void copyRepositoryData(
         IRepositoryStorage& source,
